@@ -3,7 +3,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { Env, validateEnv } from './config/env';
+import { AvailabilityModule } from './modules/availability/availability.module';
+import { CatalogueModule } from './modules/catalogue/catalogue.module';
 import { HealthModule } from './modules/health/health.module';
+import { VenueModule } from './modules/venue/venue.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
@@ -45,7 +48,10 @@ const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
       }),
     }),
     PrismaModule,
+    VenueModule,
     HealthModule,
+    CatalogueModule,
+    AvailabilityModule,
   ],
 })
 export class AppModule {}

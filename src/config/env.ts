@@ -9,6 +9,25 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   WEB_ORIGIN: z.url(),
+  VENUE_TIMEZONE: z
+    .string()
+    .default('America/New_York')
+    .refine((tz) => {
+      try {
+        new Intl.DateTimeFormat('en-US', { timeZone: tz });
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'must be an IANA time zone such as America/New_York'),
+  CURRENCY: z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'must be an ISO 4217 code such as USD')
+    .default('USD'),
+  /** Basis points: 1000 = 10%. */
+  TAX_RATE_BPS: z.coerce.number().int().min(0).max(10_000).default(1000),
+  DEPOSIT_RATE_BPS: z.coerce.number().int().min(0).max(10_000).default(2500),
+  BOOKING_HORIZON_MONTHS: z.coerce.number().int().min(1).max(60).default(24),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// URL'),
 });
 
