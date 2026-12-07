@@ -43,7 +43,7 @@ describe('HTTP foundation', () => {
 
   it('GET /api/v1/health returns the data envelope', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
-    expect(res.body).toEqual({ data: { status: 'ok' } });
+    expect(res.body).toEqual({ data: { status: 'ok', database: 'ok' } });
   });
 
   it('sets security headers and a request ID, and hides the framework', async () => {

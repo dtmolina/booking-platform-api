@@ -1,8 +1,13 @@
 import { validateEnv } from './env';
 
+const base = {
+  WEB_ORIGIN: 'http://localhost:3000',
+  DATABASE_URL: 'postgresql://app:app@localhost:5432/booking',
+};
+
 describe('validateEnv', () => {
   it('applies defaults and coerces numbers', () => {
-    const env = validateEnv({ WEB_ORIGIN: 'http://localhost:3000', PORT: '4100' });
+    const env = validateEnv({ ...base, PORT: '4100' });
     expect(env).toMatchObject({ NODE_ENV: 'development', PORT: 4100, LOG_LEVEL: 'info' });
   });
 
@@ -12,8 +17,10 @@ describe('validateEnv', () => {
   });
 
   it('rejects an out-of-range port', () => {
-    expect(() => validateEnv({ WEB_ORIGIN: 'http://localhost:3000', PORT: '70000' })).toThrow(
-      /PORT/,
-    );
+    expect(() => validateEnv({ ...base, PORT: '70000' })).toThrow(/PORT/);
+  });
+
+  it('rejects a non-PostgreSQL database URL', () => {
+    expect(() => validateEnv({ ...base, DATABASE_URL: 'mysql://x' })).toThrow(/DATABASE_URL/);
   });
 });

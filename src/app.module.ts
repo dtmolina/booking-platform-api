@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { Env, validateEnv } from './config/env';
 import { HealthModule } from './modules/health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -43,6 +44,7 @@ const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
         },
       }),
     }),
+    PrismaModule,
     HealthModule,
   ],
 })

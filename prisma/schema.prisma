@@ -1,0 +1,229 @@
+// Venue booking demo: database schema.
+// Constraints Prisma cannot express (exclusion constraints, CHECKs) are added
+// as raw SQL inside the migrations; see docs/database.md.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SpaceKind {
+  INDOOR
+  OUTDOOR
+}
+
+enum Session {
+  DAYTIME
+  EVENING
+  FULL_DAY
+}
+
+enum DayBand {
+  MON_THU
+  FRI_SUN
+  SATURDAY
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  COMPLETED
+}
+
+enum Occasion {
+  WEDDING
+  CORPORATE
+  CELEBRATION
+  OTHER
+}
+
+enum ActorType {
+  GUEST
+  STAFF
+  SYSTEM
+}
+
+enum BookingEventType {
+  CREATED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  COMPLETED
+  DEPOSIT_RECEIVED
+  NOTE
+}
+
+enum StaffRole {
+  ADMIN
+  STAFF
+}
+
+enum PasswordTokenPurpose {
+  SET
+  RESET
+}
+
+model Space {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  slug             String    @unique @db.VarChar(80)
+  name             String    @db.VarChar(120)
+  kind             SpaceKind
+  summary          String    @db.VarChar(200)
+  description      String
+  maxCapacity      Int       @map("max_capacity")
+  areaSqm          Int?      @map("area_sqm")
+  /// Capacity by layout, e.g. [{ "layout": "Banquet (rounds)", "guests": 220, "note": "..." }]
+  layouts          Json      @default("[]")
+  inclusions       String[]  @default([])
+  /// Inclusive month range (1 to 12) when the space can be booked; null means all year.
+  seasonStartMonth Int?      @map("season_start_month") @db.SmallInt
+  seasonEndMonth   Int?      @map("season_end_month") @db.SmallInt
+  sortOrder        Int       @default(0) @map("sort_order")
+  active           Boolean   @default(true)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  rates    SpaceRate[]
+  bookings Booking[]
+
+  @@map("space")
+}
+
+model SpaceRate {
+  id         String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  spaceId    String   @map("space_id") @db.Uuid
+  session    Session
+  dayBand    DayBand  @map("day_band")
+  priceCents Int      @map("price_cents")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, session, dayBand])
+  @@map("space_rate")
+}
+
+model Booking {
+  id                String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  reference         String        @unique @db.VarChar(9)
+  spaceId           String        @map("space_id") @db.Uuid
+  eventDate         DateTime      @map("event_date") @db.Date
+  session           Session
+  startsAt          DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime      @map("ends_at") @db.Timestamptz(3)
+  status            BookingStatus @default(PENDING)
+  occasion          Occasion
+  guests            Int
+  eventName         String?       @map("event_name") @db.VarChar(120)
+  notes             String?       @db.VarChar(2000)
+  firstName         String        @map("first_name") @db.VarChar(80)
+  lastName          String        @map("last_name") @db.VarChar(80)
+  /// Stored lower-case; used with the reference for guest lookup.
+  email             String        @db.VarChar(254)
+  phone             String        @db.VarChar(25)
+  company           String?       @db.VarChar(120)
+  spaceHireCents    Int           @map("space_hire_cents")
+  taxCents          Int           @map("tax_cents")
+  totalCents        Int           @map("total_cents")
+  depositCents      Int           @map("deposit_cents")
+  currency          String        @db.Char(3)
+  depositReceivedAt DateTime?     @map("deposit_received_at") @db.Timestamptz(3)
+  /// Reason shown to the guest for a decline or cancellation.
+  statusReason      String?       @map("status_reason") @db.VarChar(500)
+  cancelledBy       ActorType?    @map("cancelled_by")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  space  Space          @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  events BookingEvent[]
+
+  @@index([status, eventDate])
+  @@index([eventDate])
+  @@index([email])
+  @@map("booking")
+}
+
+model BookingEvent {
+  id           String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  bookingId    String           @map("booking_id") @db.Uuid
+  type         BookingEventType
+  fromStatus   BookingStatus?   @map("from_status")
+  toStatus     BookingStatus?   @map("to_status")
+  actorType    ActorType        @map("actor_type")
+  actorStaffId String?          @map("actor_staff_id") @db.Uuid
+  note         String?          @db.VarChar(2000)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking    Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  actorStaff StaffUser? @relation(fields: [actorStaffId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, createdAt])
+  @@map("booking_event")
+}
+
+model StaffUser {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// Stored lower-case.
+  email            String    @unique @db.VarChar(254)
+  name             String    @db.VarChar(120)
+  role             StaffRole @default(STAFF)
+  /// Argon2id hash; null until the invite link is used.
+  passwordHash     String?   @map("password_hash")
+  active           Boolean   @default(true)
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  refreshTokens  RefreshToken[]
+  passwordTokens PasswordToken[]
+  bookingEvents  BookingEvent[]
+
+  @@map("staff_user")
+}
+
+model RefreshToken {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  staffUserId  String    @map("staff_user_id") @db.Uuid
+  /// All tokens descended from one sign-in share a family; reuse revokes the family.
+  familyId     String    @map("family_id") @db.Uuid
+  /// SHA-256 of the token; the token itself is never stored.
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @unique @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  staffUser  StaffUser     @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([familyId])
+  @@index([staffUserId])
+  @@map("refresh_token")
+}
+
+model PasswordToken {
+  id          String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  staffUserId String               @map("staff_user_id") @db.Uuid
+  purpose     PasswordTokenPurpose
+  /// SHA-256 of the token; the token itself is never stored.
+  tokenHash   String               @unique @map("token_hash") @db.Char(64)
+  expiresAt   DateTime             @map("expires_at") @db.Timestamptz(3)
+  usedAt      DateTime?            @map("used_at") @db.Timestamptz(3)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+
+  @@index([staffUserId])
+  @@map("password_token")
+}
