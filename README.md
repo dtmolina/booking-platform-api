@@ -12,7 +12,9 @@ REST API for the venue booking demo: a NestJS application that owns the booking 
 ```bash
 cp .env.example .env
 docker compose up -d        # PostgreSQL on 5432, Mailpit on 1025 (inbox at http://localhost:8025)
-npm install
+npm install                 # also generates the Prisma client
+npm run db:deploy           # apply migrations as the schema owner
+npm run db:seed             # sample spaces and rates
 npm run start:dev           # http://localhost:4000/api/v1/health
 ```
 
