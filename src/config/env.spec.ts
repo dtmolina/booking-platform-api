@@ -23,4 +23,16 @@ describe('validateEnv', () => {
   it('rejects a non-PostgreSQL database URL', () => {
     expect(() => validateEnv({ ...base, DATABASE_URL: 'mysql://x' })).toThrow(/DATABASE_URL/);
   });
+
+  it('defaults the venue settings and validates the time zone', () => {
+    expect(validateEnv(base)).toMatchObject({
+      VENUE_TIMEZONE: 'America/New_York',
+      CURRENCY: 'USD',
+      TAX_RATE_BPS: 1000,
+      DEPOSIT_RATE_BPS: 2500,
+    });
+    expect(() => validateEnv({ ...base, VENUE_TIMEZONE: 'Mars/Olympus' })).toThrow(
+      /VENUE_TIMEZONE/,
+    );
+  });
 });
