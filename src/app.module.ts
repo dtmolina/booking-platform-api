@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { Env, validateEnv } from './config/env';
 import { AvailabilityModule } from './modules/availability/availability.module';
 import { CatalogueModule } from './modules/catalogue/catalogue.module';
+import { BookingsModule } from './modules/bookings/bookings.module';
 import { HealthModule } from './modules/health/health.module';
+import { MailModule } from './modules/mail/mail.module';
 import { VenueModule } from './modules/venue/venue.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -47,11 +51,16 @@ const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
         },
       }),
     }),
+    // Per-IP request limits; routes tighten these with @Throttle. In memory: one instance.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     PrismaModule,
     VenueModule,
+    MailModule,
     HealthModule,
     CatalogueModule,
     AvailabilityModule,
+    BookingsModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

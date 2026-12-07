@@ -178,8 +178,8 @@ export class AvailabilityService {
 
   /** Price and availability for one space, date and session. */
   async quote(request: QuoteRequestDto): Promise<QuoteDto> {
-    const { space, states, date } = await this.check(request);
-    const price = this.venue.price(this.rateFor(space, date, request.session));
+    const { space, states, date, spaceHireCents } = await this.check(request);
+    const price = this.venue.price(spaceHireCents);
     return {
       space: space.slug,
       date,
@@ -199,6 +199,7 @@ export class AvailabilityService {
     space: SpaceWithRates;
     date: IsoDate;
     states: Record<Session, SessionState>;
+    spaceHireCents: number;
   }> {
     if (!isIsoDate(request.date)) {
       throw new DomainError('INVALID_DATE', 'Enter a date as YYYY-MM-DD.');
@@ -222,6 +223,11 @@ export class AvailabilityService {
       );
     }
     const bookings = await this.activeBookings(date, date, [space.id]);
-    return { space, date, states: this.statesFor(space, date, bookings) };
+    return {
+      space,
+      date,
+      states: this.statesFor(space, date, bookings),
+      spaceHireCents: this.rateFor(space, date, request.session),
+    };
   }
 }
