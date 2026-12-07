@@ -61,5 +61,8 @@
   "private": true,
   "engines": {
     "node": ">=26"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
   }
 }
