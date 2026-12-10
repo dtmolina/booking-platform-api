@@ -40,6 +40,18 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().min(3).default('Business Name <events@example.com>'),
+  /** HMAC key for staff access tokens. At least 32 characters; generate with `openssl rand -base64 48`. */
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  /**
+   * true (default) marks auth cookies Secure and uses the __Secure- name prefix.
+   * Set false only for plain-http local setups in browsers that refuse Secure cookies on localhost.
+   */
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// URL'),
 });
 

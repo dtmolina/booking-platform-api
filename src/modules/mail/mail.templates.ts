@@ -42,7 +42,28 @@ export interface BookingMailData {
 const summary = (d: BookingMailData) =>
   `Reference: ${d.reference}\n${d.spaceName}\n${d.dateLabel} · ${d.sessionLabel} · ${d.guests} guests\nEstimated total: ${d.totalLabel}`;
 
+export interface StaffLinkMailData {
+  venueName: string;
+  name: string;
+  link: string;
+  expiresMinutes: number;
+}
+
 export const templates = {
+  staffInvite: (d: StaffLinkMailData) =>
+    render(`You're invited to the ${d.venueName} bookings admin`, [
+      `Hello ${d.name}, an administrator created a staff account for you.`,
+      `Choose your password here (the link works once and expires in ${d.expiresMinutes} minutes): ${d.link}`,
+      'If you were not expecting this, you can ignore this email.',
+      d.venueName,
+    ]),
+  passwordReset: (d: StaffLinkMailData) =>
+    render(`Reset your ${d.venueName} admin password`, [
+      `Hello ${d.name}, we received a request to reset your password.`,
+      `Choose a new password here (the link works once and expires in ${d.expiresMinutes} minutes): ${d.link}`,
+      'If you did not ask for this, ignore this email; your password stays the same.',
+      d.venueName,
+    ]),
   bookingReceived: (d: BookingMailData) =>
     render(`We received your booking request ${d.reference}`, [
       `Thank you, ${d.firstName}. Your date is with our events team.`,
