@@ -13,3 +13,12 @@ export function violatedConstraint(error: unknown): string | undefined {
   const match = /constraint "?([a-z0-9_]+)"?/i.exec(text);
   return match?.[1];
 }
+
+/** True when the error is a unique violation involving the given column or field. */
+export function isUniqueViolation(error: unknown, field: string): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+    return false;
+  }
+  const details = `${error.message} ${JSON.stringify(error.meta ?? {})}`;
+  return details.includes(field);
+}

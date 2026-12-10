@@ -28,6 +28,18 @@ export const envSchema = z.object({
   TAX_RATE_BPS: z.coerce.number().int().min(0).max(10_000).default(1000),
   DEPOSIT_RATE_BPS: z.coerce.number().int().min(0).max(10_000).default(2500),
   BOOKING_HORIZON_MONTHS: z.coerce.number().int().min(1).max(60).default(24),
+  VENUE_NAME: z.string().min(1).max(120).default('Business Name'),
+  /** smtp sends real mail (Mailpit locally); memory keeps it in process, for tests. */
+  MAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().min(3).default('Business Name <events@example.com>'),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// URL'),
 });
 
